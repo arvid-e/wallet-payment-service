@@ -92,6 +92,13 @@ public class Account {
     this.balance += amount;
   }
 
+  public void subtractBalance(Long amount) {
+    if (this.balance - amount < 0) {
+        throw new IllegalArgumentException("Not enough balance");
+    }
+    this.balance -= amount;
+  }
+
   public Long getVersion() {
     return version;
   }
