@@ -1,6 +1,5 @@
 package com.arvid.wallet.service;
 
-import java.math.BigInteger;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;

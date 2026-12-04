@@ -2,7 +2,7 @@ spring:
   application:
     name: wallet-payment-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/mydb
+    url: jdbc:postgresql://localhost:5432/wallet
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
   jpa:
