@@ -3,6 +3,8 @@ package com.arvid.wallet.entity;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.arvid.wallet.exception.InsufficientBalanceException;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -94,7 +96,7 @@ public class Account {
 
   public void subtractBalance(Long amount) {
     if (this.balance - amount < 0) {
-        throw new IllegalArgumentException("Not enough balance");
+        throw new InsufficientBalanceException("Not enough balance");
     }
     this.balance -= amount;
   }
