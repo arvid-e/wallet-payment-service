@@ -34,6 +34,9 @@ public class LedgerEntry {
   @Column(nullable = false)
   private EntryType entryType;
 
+  protected LedgerEntry() {
+  }
+
   public LedgerEntry(Transaction transaction, EntryType entryType, Long amount, UUID accountId) {
     this.transactionId = transaction.getId();
     this.entryType = entryType;
