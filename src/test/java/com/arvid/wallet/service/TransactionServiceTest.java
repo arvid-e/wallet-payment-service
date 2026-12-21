@@ -12,11 +12,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.arvid.wallet.TestcontainersConfig;
+import com.arvid.wallet.dto.DepositRequest;
+import com.arvid.wallet.dto.TransferRequest;
+import com.arvid.wallet.dto.WithdrawRequest;
 import com.arvid.wallet.entity.Account;
 import com.arvid.wallet.entity.Transaction;
 import com.arvid.wallet.entity.TransactionStatus;
 import com.arvid.wallet.entity.TransactionType;
-import com.arvid.wallet.entity.TransferRequest;
 import com.arvid.wallet.entity.User;
 import com.arvid.wallet.exception.InsufficientBalanceException;
 import com.arvid.wallet.repository.AccountRepository;
@@ -90,11 +92,11 @@ public class TransactionServiceTest {
         long initialToUserBalance = toAccount.getBalance();
         TransactionType type = TransactionType.TRANSFER;
 
-        TransferRequest request = new TransferRequest(type, fromAccount.getId(), toAccount.getId(), amount, currency,
+        TransferRequest request = new TransferRequest(user2Email, currency, amount,
                 idempotencyKey);
 
         // Act
-        Transaction result = transactionService.transfer(request);
+        Transaction result = transactionService.transfer(fromUser.getId(), request);
 
         long resultFromUserAccountBalance = accountRepository.findById(fromAccount.getId()).orElseThrow().getBalance();
         long resultToUserAccountBalance = accountRepository.findById(toAccount.getId()).orElseThrow().getBalance();
@@ -116,8 +118,10 @@ public class TransactionServiceTest {
         Account toAccount = accountRepository.findByUserIdAndCurrency(toUser.getId(), currency).orElseThrow();
         long initial = toAccount.getBalance();
 
+        DepositRequest req = new DepositRequest(currency, amount, idempotencyKey);
+
         // Act
-        Transaction result = transactionService.deposit(toAccount.getId(), amount, currency, idempotencyKey);
+        Transaction result = transactionService.deposit(toUser.getId(), req);
 
         // Assert
         long expectedInitial = 800;
@@ -138,8 +142,10 @@ public class TransactionServiceTest {
         Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
         long initial = fromAccount.getBalance();
 
+        WithdrawRequest req = new WithdrawRequest(currency, amount, idempotencyKey);
+
         // Act
-        Transaction result = transactionService.withdraw(fromAccount.getId(), amount, currency, idempotencyKey);
+        Transaction result = transactionService.withdraw(fromUser.getId(), req);
 
         // Assert
         long expectedInitial = 800;
@@ -160,9 +166,11 @@ public class TransactionServiceTest {
         // Account has 800 balance
         Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
 
+        WithdrawRequest req = new WithdrawRequest(currency, amount, idempotencyKey);
+
         // Act and Assert
         assertThrows(InsufficientBalanceException.class,
-                () -> transactionService.withdraw(fromAccount.getId(), amount, currency, idempotencyKey));
+                () -> transactionService.withdraw(fromUser.getId(), req));
     }
 
     @Test
@@ -173,15 +181,13 @@ public class TransactionServiceTest {
         Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
         Account toAccount = accountRepository.findByUserIdAndCurrency(toUser.getId(), currency).orElseThrow();
 
-        TransactionType type = TransactionType.TRANSFER;
         long amount = 1000;
 
-        TransferRequest request = new TransferRequest(type, fromAccount.getId(), toAccount.getId(), amount, currency,
-                idempotencyKey);
+        TransferRequest request = new TransferRequest(user2Email, currency, amount, idempotencyKey);
         // Act
         // Assert
         assertThrows(InsufficientBalanceException.class,
-                () -> transactionService.transfer(request));
+                () -> transactionService.transfer(fromUser.getId(), request));
 
     }
 
@@ -191,12 +197,15 @@ public class TransactionServiceTest {
         User user = userRepository.findByEmail(user1Email).orElseThrow(); // Has 800 balance
         Account account = accountRepository.findByUserIdAndCurrency(user.getId(), currency).orElseThrow();
 
+        DepositRequest zeroReq = new DepositRequest(currency, 0, idempotencyKey);
+        DepositRequest negativeReq = new DepositRequest(currency, 0, idempotencyKey);
+
         // Act
         // Assert
         assertThrows(IllegalArgumentException.class,
-                () -> transactionService.deposit(account.getId(), 0, currency, idempotencyKey));
+                () -> transactionService.deposit(account.getId(), zeroReq));
         assertThrows(IllegalArgumentException.class,
-                () -> transactionService.deposit(account.getId(), -1, currency, idempotencyKey));
+                () -> transactionService.deposit(account.getId(), negativeReq));
     }
 
     @Test
@@ -211,20 +220,15 @@ public class TransactionServiceTest {
         long amountZero = 0;
         long amountNegative = -1;
 
-        TransferRequest zeroRequest = new TransferRequest(type, fromAccount.getId(), toAccount.getId(), amountZero,
-                currency,
-                idempotencyKey);
-        TransferRequest negativeRequest = new TransferRequest(type, fromAccount.getId(), toAccount.getId(),
-                amountNegative,
-                currency,
-                idempotencyKey);
+        TransferRequest zeroReq = new TransferRequest(user2Email, currency, 0, idempotencyKey);
+        TransferRequest negativeReq = new TransferRequest(user2Email, currency, -1, idempotencyKey);
 
         // Act
         // Assert
         assertThrows(IllegalArgumentException.class,
-                () -> transactionService.transfer(zeroRequest));
+                () -> transactionService.transfer(fromUser.getId(), zeroReq));
         assertThrows(IllegalArgumentException.class,
-                () -> transactionService.transfer(negativeRequest));
+                () -> transactionService.transfer(fromUser.getId(), negativeReq));
     }
 
     @Test
@@ -235,18 +239,18 @@ public class TransactionServiceTest {
         TransactionType type = TransactionType.TRANSFER;
         long amount = 500;
 
-        TransferRequest request = new TransferRequest(type, account.getId(), account.getId(), amount, currency,
+        TransferRequest request = new TransferRequest(user1Email, currency, amount,
                 idempotencyKey);
 
         // Act
         // Assert
         assertThrows(IllegalArgumentException.class,
-                () -> transactionService.transfer(request));
+                () -> transactionService.transfer(user.getId(), request));
 
     }
 
     @Test
-    public void twoTranfersWithSameIdempotencyKeyDoesNotTranferTwice() {
+    public void secondTransferWithSameIdempotencyKeyDoesNotTranferTwice() {
         // Arrange
         long amount = 500;
 
@@ -257,14 +261,13 @@ public class TransactionServiceTest {
 
         long initialFromBalance = fromAccount.getBalance();
         long initialToBalance = toAccount.getBalance();
-        TransactionType type = TransactionType.TRANSFER;
 
-        TransferRequest request = new TransferRequest(type, fromAccount.getId(), toAccount.getId(), amount, currency,
+        TransferRequest request = new TransferRequest(user2Email, currency, amount,
                 idempotencyKey);
 
         // Act
-        Transaction firstTransaction = transactionService.transfer(request);
-        Transaction secondTransaction = transactionService.transfer(request);
+        Transaction firstTransaction = transactionService.transfer(fromUser.getId(), request);
+        Transaction secondTransaction = transactionService.transfer(fromUser.getId(), request);
 
         long fromAccountBalance = accountRepository.findById(fromAccount.getId()).orElseThrow()
                 .getBalance();
