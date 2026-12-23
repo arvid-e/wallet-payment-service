@@ -90,7 +90,6 @@ public class TransactionServiceTest {
 
         long initialFromUserBalance = fromAccount.getBalance();
         long initialToUserBalance = toAccount.getBalance();
-        TransactionType type = TransactionType.TRANSFER;
 
         TransferRequest request = new TransferRequest(user2Email, currency, amount,
                 idempotencyKey);
@@ -163,8 +162,6 @@ public class TransactionServiceTest {
         // Arrange
         long amount = 1000;
         User fromUser = userRepository.findByEmail(user1Email).orElseThrow();
-        // Account has 800 balance
-        Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
 
         WithdrawRequest req = new WithdrawRequest(currency, amount, idempotencyKey);
 
@@ -177,10 +174,6 @@ public class TransactionServiceTest {
     public void cannotTranferWithInsufficientBalance() {
         // Arrange
         User fromUser = userRepository.findByEmail(user1Email).orElseThrow(); // Has 800 balance
-        User toUser = userRepository.findByEmail(user2Email).orElseThrow(); // Has 100 balance
-        Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
-        Account toAccount = accountRepository.findByUserIdAndCurrency(toUser.getId(), currency).orElseThrow();
-
         long amount = 1000;
 
         TransferRequest request = new TransferRequest(user2Email, currency, amount, idempotencyKey);
@@ -197,8 +190,8 @@ public class TransactionServiceTest {
         User user = userRepository.findByEmail(user1Email).orElseThrow(); // Has 800 balance
         Account account = accountRepository.findByUserIdAndCurrency(user.getId(), currency).orElseThrow();
 
-        DepositRequest zeroReq = new DepositRequest(currency, 0, idempotencyKey);
-        DepositRequest negativeReq = new DepositRequest(currency, 0, idempotencyKey);
+        DepositRequest zeroReq = new DepositRequest(currency, 0L, idempotencyKey);
+        DepositRequest negativeReq = new DepositRequest(currency, -1L, idempotencyKey);
 
         // Act
         // Assert
@@ -212,16 +205,9 @@ public class TransactionServiceTest {
     public void cannotTransferZeroOrLess() {
         // Arrange
         User fromUser = userRepository.findByEmail(user1Email).orElseThrow(); // Has 800 balance
-        User toUser = userRepository.findByEmail(user2Email).orElseThrow(); // Has 100 balance
-        Account fromAccount = accountRepository.findByUserIdAndCurrency(fromUser.getId(), currency).orElseThrow();
-        Account toAccount = accountRepository.findByUserIdAndCurrency(toUser.getId(), currency).orElseThrow();
 
-        TransactionType type = TransactionType.TRANSFER;
-        long amountZero = 0;
-        long amountNegative = -1;
-
-        TransferRequest zeroReq = new TransferRequest(user2Email, currency, 0, idempotencyKey);
-        TransferRequest negativeReq = new TransferRequest(user2Email, currency, -1, idempotencyKey);
+        TransferRequest zeroReq = new TransferRequest(user2Email, currency, 0L, idempotencyKey);
+        TransferRequest negativeReq = new TransferRequest(user2Email, currency, -1L, idempotencyKey);
 
         // Act
         // Assert
@@ -235,8 +221,6 @@ public class TransactionServiceTest {
     public void cannotTransferToSelf() {
         // Arrange
         User user = userRepository.findByEmail(user1Email).orElseThrow();
-        Account account = accountRepository.findByUserIdAndCurrency(user.getId(), currency).orElseThrow();
-        TransactionType type = TransactionType.TRANSFER;
         long amount = 500;
 
         TransferRequest request = new TransferRequest(user1Email, currency, amount,

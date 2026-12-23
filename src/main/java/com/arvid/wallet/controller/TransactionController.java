@@ -14,6 +14,8 @@ import com.arvid.wallet.dto.WithdrawRequest;
 import com.arvid.wallet.entity.Transaction;
 import com.arvid.wallet.service.TransactionService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/v1/transaction")
 public class TransactionController {
@@ -26,7 +28,7 @@ public class TransactionController {
     @PostMapping("/deposit")
     public Transaction deposit(
             @RequestHeader("X-User-Id") UUID toUserId,
-            @RequestBody DepositRequest req) {
+            @Valid @RequestBody DepositRequest req) {
 
         return transactionService.deposit(toUserId, req);
     }
@@ -34,7 +36,7 @@ public class TransactionController {
     @PostMapping("/withdraw")
     public Transaction withdraw(
             @RequestHeader("X-User-Id") UUID fromUserId,
-            @RequestBody WithdrawRequest req) {
+            @Valid @RequestBody WithdrawRequest req) {
 
         return transactionService.withdraw(fromUserId, req);
     }
@@ -42,7 +44,7 @@ public class TransactionController {
     @PostMapping("/transfer")
     public Transaction transfer(
             @RequestHeader("X-User-Id") UUID fromUserId,
-            @RequestBody TransferRequest req) {
+            @Valid @RequestBody TransferRequest req) {
 
         return transactionService.transfer(fromUserId, req);
     }
