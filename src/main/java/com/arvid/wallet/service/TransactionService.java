@@ -17,10 +17,8 @@ import com.arvid.wallet.entity.SystemAccountCode;
 import com.arvid.wallet.entity.Transaction;
 import com.arvid.wallet.entity.TransactionStatus;
 import com.arvid.wallet.entity.TransactionType;
-import com.arvid.wallet.entity.User;
 import com.arvid.wallet.exception.AccountNotFoundException;
 import com.arvid.wallet.exception.InsufficientBalanceException;
-import com.arvid.wallet.exception.UserNotFoundException;
 import com.arvid.wallet.repository.AccountRepository;
 import com.arvid.wallet.repository.LedgerEntryRepository;
 import com.arvid.wallet.repository.TransactionRepository;
@@ -51,6 +49,9 @@ public class TransactionService {
         }
         if (req.idempotencyKey() == null) {
             throw new IllegalArgumentException("Idempotency key is not set");
+        }
+        if (req.currency() == null) {
+            throw new IllegalArgumentException("Currency is not set");
         }
         if (req.toUserEmail() == null) {
             throw new IllegalArgumentException("Email is not set");
@@ -84,14 +85,6 @@ public class TransactionService {
     private Account getSystemAccountFor(String currency) {
         return accountRepo.findByCodeAndCurrency(SystemAccountCode.EXTERNAL, currency)
                 .orElseThrow(() -> new AccountNotFoundException("System account not found"));
-    }
-
-    private Account getAccountFromEmailAndCurrency(String email, String currency) {
-        User user = userRepo.findByEmail(email)
-                .orElseThrow(() -> new UserNotFoundException("User not found for " + email));
-        return accountRepo.findByUserIdAndCurrency(user.getId(), currency)
-                .orElseThrow(() -> new AccountNotFoundException(
-                        "Account not found for " + email + " + " + currency));
     }
 
     // Must be called within a transaction
