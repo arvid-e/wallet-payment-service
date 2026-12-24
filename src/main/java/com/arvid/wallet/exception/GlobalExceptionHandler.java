@@ -20,7 +20,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     public ProblemDetail handleNotFound(UserNotFoundException exception) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        log.warn("User not found: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "User not found");
+    }
+
+    @ExceptionHandler
+    public ProblemDetail handleNotFound(AccountNotFoundException exception) {
+        log.warn("Account not found: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Account not found");
+    }
+
+    @ExceptionHandler
+    public ProblemDetail handleInsufficientBalance(InsufficientBalanceException exception) {
+        log.warn("Insufficient balance: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Insufficient balance");
+    }
+
+    @ExceptionHandler
+    public ProblemDetail handleSameAccountTransfer(SameAccountTransferException exception) {
+        log.warn("Same account transfer: {}", exception.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
+            "Sender and receiver accounts cannot be the same");
     }
 
     @Override
