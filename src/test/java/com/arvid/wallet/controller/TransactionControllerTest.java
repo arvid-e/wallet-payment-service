@@ -3,7 +3,9 @@ package com.arvid.wallet.controller;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.arvid.wallet.dto.DepositRequest;
 import com.arvid.wallet.dto.TransferRequest;
 import com.arvid.wallet.dto.WithdrawRequest;
+import com.arvid.wallet.exception.InsufficientBalanceException;
+import com.arvid.wallet.exception.SameAccountTransferException;
 import com.arvid.wallet.service.TransactionService;
 
 @WebMvcTest(TransactionController.class)
@@ -31,6 +35,57 @@ public class TransactionControllerTest {
     TransactionService transactionService;
 
     UUID userId = UUID.randomUUID();
+
+    @Test
+    public void transferReturnsConflictWhenBalanceIsInsufficient() throws Exception {
+        // Arrange
+        when(transactionService.transfer(any(), any())).thenThrow(new InsufficientBalanceException("details"));
+        String body = """
+                {"toUserEmail": "test@mail.com", "currency": "JPY", "amount": 500, "idempotencyKey": "123"}
+                """;
+
+        // Act and Assert
+        mockMvc.perform(post("/api/v1/transaction/transfer")
+                .header("X-User-Id", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Insufficient balance"));
+    }
+
+    @Test
+    public void transferReturnsUnprocessableContentOnSameAccount() throws Exception {
+        // Arrange
+        when(transactionService.transfer(any(), any())).thenThrow(new SameAccountTransferException("details"));
+        String body = """
+                {"toUserEmail": "test@mail.com", "currency": "JPY", "amount": 500, "idempotencyKey": "123"}
+                """;
+
+        // Act and Assert
+        mockMvc.perform(post("/api/v1/transaction/transfer")
+                .header("X-User-Id", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("Sender and receiver accounts cannot be the same"));
+    }
+
+    @Test
+    public void transactionReturnsSomethingWentWrongOnInternalException() throws Exception {
+        // Arrange
+        when(transactionService.transfer(any(), any())).thenThrow(new IllegalStateException("details"));
+        String body = """
+                {"toUserEmail": "test@mail.com", "currency": "JPY", "amount": 500, "idempotencyKey": "123"}
+                """;
+
+        // Act and Assert
+        mockMvc.perform(post("/api/v1/transaction/transfer")
+                .header("X-User-Id", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("Something went wrong"));
+    }
 
     @Test
     public void missingUserIdHeaderIsRejected() throws Exception {

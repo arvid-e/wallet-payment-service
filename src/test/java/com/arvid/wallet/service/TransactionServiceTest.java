@@ -21,6 +21,7 @@ import com.arvid.wallet.entity.TransactionStatus;
 import com.arvid.wallet.entity.TransactionType;
 import com.arvid.wallet.entity.User;
 import com.arvid.wallet.exception.InsufficientBalanceException;
+import com.arvid.wallet.exception.SameAccountTransferException;
 import com.arvid.wallet.repository.AccountRepository;
 import com.arvid.wallet.repository.LedgerEntryRepository;
 import com.arvid.wallet.repository.TransactionRepository;
@@ -228,7 +229,7 @@ public class TransactionServiceTest {
 
         // Act
         // Assert
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(SameAccountTransferException.class,
                 () -> transactionService.transfer(user.getId(), request));
 
     }
