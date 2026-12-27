@@ -58,3 +58,7 @@ tasks.withType<Test> {
     systemProperty("spring.profiles.active", "dev")
 }
 
+tasks.named<Jar>("jar") {
+	enabled = false
+}
+
