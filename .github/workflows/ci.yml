@@ -1,0 +1,57 @@
+name: CI Pipeline
+
+# 1. Trigger
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+# 2. Permissions
+permissions:
+  contents: read
+
+# 3. Jobs
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: wallet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d wallet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_USER: test
+      DB_PASSWORD: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4 
+        with: 
+          java-version: '21'
+          distribution: 'temurin'
+      
+      - name: Set up gradle
+        uses: gradle/actions/setup-gradle@v4
+      
+      - name: Build and test
+        run: ./gradlew build
+      
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: build/reports/tests/test
